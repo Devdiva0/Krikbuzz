@@ -327,6 +327,7 @@ export class MatchSimulator {
 
   async ensureDemoMatch(): Promise<Match> {
     const demo = await this.db.upsertMatch(DEMO_MATCH_SEED);
+    await this.db.deleteBallsBeforeCycle(demo.id, demo.currentCycle);
     for (const upcoming of getUpcomingMatchesSeed()) {
       await this.db.upsertMatch(upcoming);
     }
@@ -397,6 +398,7 @@ export class MatchSimulator {
         currentCycle: match.currentCycle + 1,
         resultText: null,
       });
+      await this.db.deleteBallsBeforeCycle(matchId, updated.currentCycle);
       this.pauseTicks.delete(matchId);
       this.hooks.onMatchStateChanged(updated);
       return updated;
@@ -425,6 +427,7 @@ export class MatchSimulator {
           currentCycle: match.currentCycle + 1,
           resultText: null,
         });
+        await this.db.deleteBallsBeforeCycle(matchId, match.currentCycle);
         this.pauseTicks.delete(matchId);
         this.hooks.onMatchStateChanged(match);
       }

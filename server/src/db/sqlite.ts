@@ -399,10 +399,25 @@ export class SqliteStorage implements StorageAdapter {
     return tx();
   }
 
-  async getBallsSince(matchId: string, sinceSeq: number): Promise<Ball[]> {
+  async getBallsSince(
+    matchId: string,
+    sinceSeq: number,
+    options?: { cycle?: number; limit?: number }
+  ): Promise<Ball[]> {
+    const cycleClause = options?.cycle !== undefined ? ' AND cycle = ?' : '';
+    const limitClause = options?.limit !== undefined ? ' LIMIT ?' : '';
+    const params: Array<string | number> = [matchId, sinceSeq];
+    if (options?.cycle !== undefined) params.push(options.cycle);
+    if (options?.limit !== undefined) params.push(options.limit);
     const rows = this.db
-      .prepare(`SELECT * FROM balls WHERE match_id = ? AND seq > ? ORDER BY seq ASC`)
-      .all(matchId, sinceSeq) as Record<string, unknown>[];
+      .prepare(
+        `SELECT * FROM (
+          SELECT * FROM balls
+          WHERE match_id = ? AND seq > ?${cycleClause}
+          ORDER BY seq DESC${limitClause}
+        ) ORDER BY seq ASC`
+      )
+      .all(...params) as Record<string, unknown>[];
     return rows.map((r) => this.mapBall(r));
   }
 
@@ -411,6 +426,10 @@ export class SqliteStorage implements StorageAdapter {
       .prepare(`SELECT * FROM balls WHERE match_id = ? AND cycle = ? ORDER BY seq ASC`)
       .all(matchId, cycle) as Record<string, unknown>[];
     return rows.map((r) => this.mapBall(r));
+  }
+
+  async deleteBallsBeforeCycle(matchId: string, cycle: number): Promise<void> {
+    this.db.prepare('DELETE FROM balls WHERE match_id = ? AND cycle < ?').run(matchId, cycle);
   }
 
   async updateBallCommentary(matchId: string, seq: number, commentary: string): Promise<void> {

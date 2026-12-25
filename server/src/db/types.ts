@@ -180,8 +180,13 @@ export interface StorageAdapter {
 
   // Balls
   appendBall(ball: NewBallInput): Promise<Ball>;
-  getBallsSince(matchId: string, sinceSeq: number): Promise<Ball[]>;
+  getBallsSince(
+    matchId: string,
+    sinceSeq: number,
+    options?: { cycle?: number; limit?: number }
+  ): Promise<Ball[]>;
   getBallsForCycle(matchId: string, cycle: number): Promise<Ball[]>;
+  deleteBallsBeforeCycle(matchId: string, cycle: number): Promise<void>;
   updateBallCommentary(matchId: string, seq: number, commentary: string): Promise<void>;
   hasOverStarted(matchId: string, cycle: number, innings: 1 | 2, over: number): Promise<boolean>;
 

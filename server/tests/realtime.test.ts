@@ -227,4 +227,56 @@ describe('Realtime WebSocket Fan-out, Replay, and Multi-Instance Scaling', () =>
 
     client.ws.close();
   });
+
+  it('limits initial replay to the latest 250 balls from the current cycle', async () => {
+    const rt = await createKrikbuzzRuntime({
+      sqlitePath: ':memory:',
+      startSimulator: false,
+      config: { simulatorEnabled: false },
+    });
+    runtimes.push(rt);
+    const port = await rt.startListening(0);
+
+    for (let i = 1; i <= 320; i++) {
+      await rt.db.appendBall({
+        matchId: 'demo',
+        cycle: 1,
+        innings: 1,
+        over: Math.floor((i - 1) / 6) + 1,
+        ballInOver: ((i - 1) % 6) + 1,
+        legalBallNumber: i,
+        battingTeam: 'India',
+        bowlingTeam: 'Australia',
+        striker: 'Rohit Sharma',
+        nonStriker: 'Yashasvi Jaiswal',
+        bowler: 'Mitchell Starc',
+        runsBat: 1,
+        runsExtra: 0,
+        totalRuns: 1,
+        extraType: null,
+        isLegal: true,
+        isWicket: false,
+        wicketKind: null,
+        dismissedBatter: null,
+        shotType: 'push',
+        commentary: null,
+        totalInningsRuns: i,
+        totalInningsWickets: 0,
+        oversDisplay: `${Math.floor(i / 6)}.${i % 6}`,
+        runRate: 6,
+      });
+    }
+
+    const client = await connectWs(`ws://127.0.0.1:${port}/ws?matchId=demo&since=0`);
+    await client.waitFor((msgs) => msgs.some((m) => m.type === 'replay_complete'), 4000);
+
+    const ballSeqs = client.messages
+      .filter((m) => m.type === 'ball')
+      .map((m) => Number(m.seq));
+    expect(ballSeqs.length).toBe(250);
+    expect(ballSeqs[0]).toBe(71);
+    expect(ballSeqs[ballSeqs.length - 1]).toBe(320);
+
+    client.ws.close();
+  });
 });

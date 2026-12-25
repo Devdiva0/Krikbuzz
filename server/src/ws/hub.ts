@@ -158,11 +158,14 @@ export class MatchWebSocketHub {
       // When sinceSeq > 0 (reconnecting client), send EVERY missed ball with no cap so zero balls are dropped.
       // When sinceSeq === 0 (initial connect without cursor), cap to the current cycle (last 250 balls).
       const INITIAL_REPLAY_CAP = 250;
-      const rawMissed = await this.db.getBallsSince(matchId, sinceSeq);
-      const missedBalls =
-        sinceSeq > 0
-          ? rawMissed
-          : rawMissed.filter((b) => b.cycle === match.currentCycle).slice(-INITIAL_REPLAY_CAP);
+      const rawMissed = await this.db.getBallsSince(
+        matchId,
+        sinceSeq,
+        sinceSeq === 0
+          ? { cycle: match.currentCycle, limit: INITIAL_REPLAY_CAP }
+          : undefined
+      );
+      const missedBalls = rawMissed;
       for (const ball of missedBalls) {
         if (ws.readyState !== WebSocket.OPEN) return;
         if (ball.seq > session.lastSentSeq) {

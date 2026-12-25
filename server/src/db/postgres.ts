@@ -309,10 +309,29 @@ export class PostgresStorage implements StorageAdapter {
     }
   }
 
-  async getBallsSince(matchId: string, sinceSeq: number): Promise<Ball[]> {
+  async getBallsSince(
+    matchId: string,
+    sinceSeq: number,
+    options?: { cycle?: number; limit?: number }
+  ): Promise<Ball[]> {
+    const params: Array<string | number> = [matchId, sinceSeq];
+    let cycleClause = '';
+    if (options?.cycle !== undefined) {
+      params.push(options.cycle);
+      cycleClause = ` AND cycle = $${params.length}`;
+    }
+    let limitClause = '';
+    if (options?.limit !== undefined) {
+      params.push(options.limit);
+      limitClause = ` LIMIT $${params.length}`;
+    }
     const res = await this.pool.query(
-      `SELECT * FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq ASC`,
-      [matchId, sinceSeq]
+      `SELECT * FROM (
+        SELECT * FROM balls
+        WHERE match_id = $1 AND seq > $2${cycleClause}
+        ORDER BY seq DESC${limitClause}
+      ) AS recent_balls ORDER BY seq ASC`,
+      params
     );
     return res.rows.map((r) => this.mapBall(r));
   }
@@ -323,6 +342,13 @@ export class PostgresStorage implements StorageAdapter {
       [matchId, cycle]
     );
     return res.rows.map((r) => this.mapBall(r));
+  }
+
+  async deleteBallsBeforeCycle(matchId: string, cycle: number): Promise<void> {
+    await this.pool.query('DELETE FROM balls WHERE match_id = $1 AND cycle < $2', [
+      matchId,
+      cycle,
+    ]);
   }
 
   async updateBallCommentary(matchId: string, seq: number, commentary: string): Promise<void> {
