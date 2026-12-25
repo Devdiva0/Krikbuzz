@@ -56,12 +56,26 @@ Test suites in `server/tests/`:
 | `POST /api/auth/login` | Public | `{ email, password }` → `{ token, user }` |
 | `GET /api/matches` | Public | Returns `{ matches }` |
 | `GET /api/matches/:id/balls?since=<seq>` | Public | Returns `{ balls }` for all `seq > since` ordered ASC |
-| `WS /ws?matchId=<id>&since=<seq>` | Public | Replays missed `type: "ball"` frames in `seq` order before live frames |
-| `POST /api/matches/:id/predictions` | Bearer | `{ innings, over, bucket }` (`0-5`, `6-10`, `11+`); locks when over starts; `409` on duplicate/locked |
+| `WS /ws?matchId=<id>&since=<seq>` | Public | Replays **every** missed `type: "ball"` frame when `since > 0` (no gap drops); initial `since=0` caps to current cycle (last 250 balls) |
+| `POST /api/matches/:id/predictions` | Bearer | `{ innings, over, bucket }` (`0-5`, `6-10`, `11+`); next unstarted over only, locked when over starts; transactional check; `409` on duplicate/locked |
 | `GET /api/matches/:id/leaderboard` | Public | Ranked points (`10` exact, `3` adjacent bucket) |
 | `POST /api/matches/:id/chat` | Bearer | `{ text }`; 5 msgs / 10s (`429`), AI moderation (`422`) |
-| `POST /api/matches/:id/ask` | Public | `{ question }` → `{ answer }` strictly from stored match data |
+| `POST /api/matches/:id/ask` | Public | `{ question }` → `{ answer }` strictly from stored match data (20 req / 60s / IP) |
 | `POST /api/matches/:id/simulate` | Admin | Bowls a ball or controls simulator (`401`/`403` for non-admin) |
+
+Auth rate limits:
+- `POST /api/auth/signup`: **100 req / 60s / IP** (with `trust proxy` enabled for accurate client IPs behind proxies).
+- `POST /api/auth/login`: limits **only failed attempts** keyed by `IP + email` (**10 failed / 5 min**), cleared on successful login.
+
+## Docker Multi-Instance (G1)
+
+```bash
+cp .env.docker.example .env.docker
+# Edit .env.docker with strong unique JWT_SECRET and ADMIN_PASSWORD
+docker compose --env-file .env.docker up --build
+```
+
+Nginx fronts `api-1` and `api-2` at `http://localhost:8080` (with WebSocket upgrades on `/ws`), sharing PostgreSQL and Redis Pub/Sub.
 
 ## Walkthrough Notes
 
