@@ -32,6 +32,13 @@ const ABUSIVE_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
   },
 ];
 
+const COMPACT_ABUSIVE_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
+  {
+    pattern: /(?:f+u+c+k+|b(?:e)?h+e+n+c+h+o+d+)/i,
+    reason: 'Profanity or verbal abuse is not allowed in fan chat',
+  },
+];
+
 function normalizeForCheck(text: string): string {
   return text
     .replace(/[@4]/g, 'a')
@@ -41,6 +48,17 @@ function normalizeForCheck(text: string): string {
     .replace(/[$5]/g, 's')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function compactForCheck(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[@4]/g, 'a')
+    .replace(/[3]/g, 'e')
+    .replace(/[1!|]/g, 'i')
+    .replace(/[0]/g, 'o')
+    .replace(/[$5]/g, 's')
+    .replace(/[^a-z]/g, '');
 }
 
 export async function moderateChatMessage(
@@ -53,8 +71,14 @@ export async function moderateChatMessage(
   }
 
   const normalized = normalizeForCheck(trimmed);
+  const compact = compactForCheck(trimmed);
   for (const rule of ABUSIVE_PATTERNS) {
     if (rule.pattern.test(trimmed) || rule.pattern.test(normalized)) {
+      return { allowed: false, reason: rule.reason };
+    }
+  }
+  for (const rule of COMPACT_ABUSIVE_PATTERNS) {
+    if (rule.pattern.test(compact)) {
       return { allowed: false, reason: rule.reason };
     }
   }

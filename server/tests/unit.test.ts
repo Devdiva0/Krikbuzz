@@ -10,7 +10,7 @@ import { SlidingWindowRateLimiter } from '../src/routes/chat.js';
 import { AIProvider } from '../src/ai/provider.js';
 import { getConfig } from '../src/config.js';
 import { moderateChatMessage } from '../src/ai/moderation.js';
-import { buildGroundedCommentary } from '../src/ai/commentary.js';
+import { buildGroundedCommentary, generateBallCommentary } from '../src/ai/commentary.js';
 import { answerMatchQuestion, areNumbersGrounded } from '../src/ai/ask.js';
 import { Ball, Match } from '../src/db/types.js';
 
@@ -23,6 +23,20 @@ function makeLocalAi(): AIProvider {
     openrouterApiKey: undefined,
     openaiApiKey: undefined,
   });
+}
+
+class StubAIProvider extends AIProvider {
+  constructor(private readonly reply: string) {
+    super({
+      ...getConfig(),
+      aiProvider: 'gemini',
+      geminiApiKey: 'test-key',
+    });
+  }
+
+  override async complete(): Promise<string | null> {
+    return this.reply;
+  }
 }
 
 function makeMatch(): Match {
@@ -172,6 +186,8 @@ describe('Rate Limiter & AI Grounding Unit Tests', () => {
     expect((await moderateChatMessage(ai, 'What a six by Rohit! Go India!')).allowed).toBe(true);
     expect((await moderateChatMessage(ai, 'You are an idiot loser, go die')).allowed).toBe(false);
     expect((await moderateChatMessage(ai, 'f*ck you moron')).allowed).toBe(false);
+    expect((await moderateChatMessage(ai, 'bhenchod')).allowed).toBe(false);
+    expect((await moderateChatMessage(ai, 'f u c k you')).allowed).toBe(false);
   });
 
   it('generates 1-line ball commentary strictly from ball data', () => {
@@ -180,6 +196,15 @@ describe('Rate Limiter & AI Grounding Unit Tests', () => {
     expect(line).toContain('Rohit Sharma');
     expect(line).toContain('Mitchell Starc');
     expect(line).toContain('10/0');
+  });
+
+  it('rejects ungrounded numeric AI commentary', async () => {
+    const ball = makeBall({ runsBat: 6, totalRuns: 6, totalInningsRuns: 10 });
+    const ai = new StubAIProvider('Rohit Sharma scores 99 runs from 1 ball.');
+    const line = await generateBallCommentary(ai, ball);
+    expect(line).toContain('SIX!');
+    expect(line).toContain('10/0');
+    expect(line).not.toContain('99');
   });
 
   it('answers Ask the Match from stored stats and refuses unrecorded facts', async () => {
@@ -226,6 +251,34 @@ describe('Rate Limiter & AI Grounding Unit Tests', () => {
     expect(srAns).toContain('Virat Kohli');
     const dotAns = await answerMatchQuestion(ai, match, balls, [], 'How many dot balls?');
     expect(dotAns).toContain('0 dot ball');
+
+    const relationshipAns = await answerMatchQuestion(
+      ai,
+      match,
+      balls,
+      [],
+      'How many runs did Rohit score off Starc?'
+    );
+    expect(relationshipAns).toContain('Rohit Sharma scored 2 runs off Mitchell Starc');
+
+    const lastOverAns = await answerMatchQuestion(
+      ai,
+      match,
+      balls,
+      [],
+      'Runs in the last over?'
+    );
+    expect(lastOverAns).toContain('latest recorded over');
+    expect(lastOverAns).toContain('8 run');
+
+    const requiredRunRateAns = await answerMatchQuestion(
+      ai,
+      match,
+      balls,
+      [],
+      'Required run rate?'
+    );
+    expect(requiredRunRateAns.toLowerCase()).toContain('not available');
 
     // Post-check rejects invented numbers not in grounding context
     expect(areNumbersGrounded('Virat scored 6 runs off 1 ball.', { runs: 6, balls: 1 })).toBe(true);
@@ -284,5 +337,12 @@ describe('Rate Limiter & AI Grounding Unit Tests', () => {
     // Strict number check: does NOT blindly allow 0-6 unless present in context
     expect(areNumbersGrounded('Virat hit 5 sixes.', { runs: 10, balls: 4 })).toBe(false);
     expect(areNumbersGrounded('Virat hit 4 off 4 balls.', { runs: 10, balls: 4 })).toBe(true);
+  });
+
+  it('uses current supported default AI models', () => {
+    const config = getConfig();
+    expect(config.geminiModel).toBe('gemini-3.5-flash-lite');
+    expect(config.groqModel).toBe('openai/gpt-oss-20b');
+    expect(config.openrouterModel).toBe('google/gemini-3.5-flash-lite');
   });
 });

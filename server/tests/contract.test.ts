@@ -177,19 +177,29 @@ describe('API Contract & Core Flows', () => {
   });
 
   it('enforces chat moderation (422) and rate limit (5 messages / 10s -> 429)', async () => {
-    // Abusive message -> 422
+    // Abusive messages -> 422, including compact and separator-obfuscated profanity
     const abuseRes = await fetch(`${baseUrl}/api/matches/demo/chat`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${fanToken}`,
       },
-      body: JSON.stringify({ text: 'You are an idiot, go die!' }),
+      body: JSON.stringify({ text: 'bhenchod' }),
     });
     expect(abuseRes.status).toBe(422);
 
-    // 4 more valid messages (note: 5 total including the attempt above)
-    for (let i = 1; i <= 4; i++) {
+    const spacedAbuseRes = await fetch(`${baseUrl}/api/matches/demo/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${fanToken}`,
+      },
+      body: JSON.stringify({ text: 'f u c k you' }),
+    });
+    expect(spacedAbuseRes.status).toBe(422);
+
+    // 3 more valid messages (note: 5 total including the two attempts above)
+    for (let i = 1; i <= 3; i++) {
       const okRes = await fetch(`${baseUrl}/api/matches/demo/chat`, {
         method: 'POST',
         headers: {

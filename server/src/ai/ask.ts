@@ -50,6 +50,16 @@ function isExplicitlyOutOfScope(question: string): boolean {
   return UNANSWERABLE_PHRASES.some((kw) => hasPhrase(question, kw));
 }
 
+function findPlayerMatchesInText(text: string, names: string[]): string[] {
+  const exact = names.filter((name) => hasPhrase(text, name));
+  if (exact.length > 0) return exact;
+  return names.filter((name) =>
+    name
+      .split(/\s+/)
+      .some((part) => part.length > 3 && hasPhrase(text, part))
+  );
+}
+
 function buildGroundingContext(
   match: Match,
   balls: Ball[],
@@ -206,23 +216,41 @@ function answerDeterministically(
     new Set([...allBatters.map((b) => b.name), ...allBowlers.map((bw) => bw.name)])
   );
 
-  const exactPlayerMatches = uniquePlayerNames.filter((name) => hasPhrase(q, name));
-  const partialPlayerMatches =
-    exactPlayerMatches.length > 0
-      ? exactPlayerMatches
-      : uniquePlayerNames.filter((name) =>
-          name
-            .split(/\s+/)
-            .some((part) => part.length > 3 && hasPhrase(q, part))
+  const parts: string[] = [];
+  const relationshipMatch = /\b(.+?)\s+(?:off|against)\s+(.+?)\??$/.exec(q);
+  if (
+    relationshipMatch &&
+    (hasPhrase(q, 'run') || hasPhrase(q, 'runs') || hasPhrase(q, 'score'))
+  ) {
+    const batterMatches = findPlayerMatchesInText(relationshipMatch[1], uniquePlayerNames);
+    const bowlerMatches = findPlayerMatchesInText(relationshipMatch[2], uniquePlayerNames);
+    if (batterMatches.length === 1 && bowlerMatches.length === 1) {
+      const batterName = batterMatches[0];
+      const bowlerName = bowlerMatches[0];
+      const facingBalls = balls.filter(
+        (ball) => ball.striker === batterName && ball.bowler === bowlerName
+      );
+      if (facingBalls.length > 0) {
+        const runs = facingBalls.reduce((sum, ball) => sum + ball.runsBat, 0);
+        const ballsFaced = facingBalls.filter((ball) => ball.extraType !== 'wide').length;
+        parts.push(
+          `${batterName} scored ${runs} run${runs === 1 ? '' : 's'} off ${bowlerName} from ${ballsFaced} ball${ballsFaced === 1 ? '' : 's'}.`
         );
+      }
+    }
+  }
+
+  if (parts.length > 0) {
+    return parts.join(' ');
+  }
+
+  const partialPlayerMatches = findPlayerMatchesInText(q, uniquePlayerNames);
 
   if (partialPlayerMatches.length > 1) {
     return `Multiple players match your question: ${partialPlayerMatches.join(
       ', '
     )}. Please specify the player's full name so I can pull the exact stats from the match data.`;
   }
-
-  const parts: string[] = [];
 
   if (
     hasPhrase(q, 'score') ||
@@ -237,6 +265,13 @@ function answerDeterministically(
     hasPhrase(q, 'winning') ||
     hasPhrase(q, 'result')
   ) {
+    if (
+      (hasPhrase(q, 'required run rate') || hasPhrase(q, 'rrr')) &&
+      (match.currentInnings !== 2 || scorecard.target === null)
+    ) {
+      return REFUSAL_MSG;
+    }
+
     const active = scorecard.activeInnings;
     let base = `${active.battingTeam} are ${active.runs}/${active.wickets} in ${active.overs} overs (Run Rate: ${active.runRate}).`;
     if (scorecard.target !== null && scorecard.runsNeeded !== null) {
@@ -385,6 +420,18 @@ function answerDeterministically(
         last.commentary ?? `${last.bowler} to ${last.striker}, ${last.totalRuns} run(s)`
       }`
     );
+  }
+
+  if (
+    (hasPhrase(q, 'last over') || hasPhrase(q, 'latest over')) &&
+    (hasPhrase(q, 'run') || hasPhrase(q, 'runs') || hasPhrase(q, 'score'))
+  ) {
+    const latestOver = scorecard.activeInnings.oversList.at(-1);
+    if (latestOver) {
+      parts.push(
+        `In the latest recorded over (Over ${latestOver.over}), ${latestOver.runs} run(s) and ${latestOver.wickets} wicket(s) were recorded (${latestOver.balls.join(', ')}).`
+      );
+    }
   }
 
   if (

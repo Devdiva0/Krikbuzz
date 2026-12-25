@@ -1,4 +1,5 @@
 import { Ball } from '../db/types.js';
+import { areNumbersGrounded } from './ask.js';
 import { AIProvider } from './provider.js';
 
 export function buildGroundedCommentary(ball: Ball): string {
@@ -94,6 +95,10 @@ export async function generateBallCommentary(ai: AIProvider, ball: Ball): Promis
   );
 
   if (!result) return fallback;
-  // Ensure single line
-  return result.replace(/\s+/g, ' ').trim();
+  const singleLine = result.replace(/\s+/g, ' ').trim();
+  if (!areNumbersGrounded(singleLine, factPayload)) {
+    console.warn('[ai] rejected ungrounded numeric commentary, falling back to deterministic text');
+    return fallback;
+  }
+  return singleLine;
 }
