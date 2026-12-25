@@ -188,6 +188,8 @@ describe('Rate Limiter & AI Grounding Unit Tests', () => {
     expect((await moderateChatMessage(ai, 'f*ck you moron')).allowed).toBe(false);
     expect((await moderateChatMessage(ai, 'bhenchod')).allowed).toBe(false);
     expect((await moderateChatMessage(ai, 'f u c k you')).allowed).toBe(false);
+    expect((await moderateChatMessage(ai, 'bc')).allowed).toBe(false);
+    expect((await moderateChatMessage(ai, 'ch00tiya')).allowed).toBe(false);
   });
 
   it('generates 1-line ball commentary strictly from ball data', () => {

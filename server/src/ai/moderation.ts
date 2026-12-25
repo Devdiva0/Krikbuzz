@@ -8,7 +8,7 @@ export interface ModerationResult {
 const ABUSIVE_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
   {
     pattern:
-      /\b(f+[*u@]+c*k+|f+u+c+k+|fuk|sh+[*i1!]+t+|b+[*i1!]+t+c+h+|a+[*s$]+[*s$]+h+o+l+e+|b+a+s+t+a+r+d+|d+i+c+k+h+e+a+d+|c+u+n+t+|w+h+o+r+e+|s+l+u+t+|m+o+t+h+e+r+f+u+c+k|b+e+h+e+n+c+h+o+d|m+a+d+a+r+c+h+o+d|c+h+u+t+i+y+a+)\b/i,
+      /\b(f+[*u@]+c*k+|f+u+c+k+|fuk|sh+[*i1!]+t+|b+[*i1!]+t+c+h+|a+[*s$]+[*s$]+h+o+l+e+|b+a+s+t+a+r+d+|d+i+c+k+h+e+a+d+|c+u+n+t+|w+h+o+r+e+|s+l+u+t+|m+o+t+h+e+r+f+u+c+k|b+e+h+e+n+c+h+o+d|m+a+d+a+r+c+h+o+d|c+h+[uo]+[uo]+t+i+y+a+|bc)\b/i,
     reason: 'Profanity or verbal abuse is not allowed in fan chat',
   },
   {
@@ -34,7 +34,7 @@ const ABUSIVE_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
 
 const COMPACT_ABUSIVE_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
   {
-    pattern: /(?:f+u+c+k+|b(?:e)?h+e+n+c+h+o+d+)/i,
+    pattern: /(?:f+u+c+k+|b(?:e)?h+e+n+c+h+o+d+|c+h+[uo]+[uo]+t+i+y+a+|^bc$)/i,
     reason: 'Profanity or verbal abuse is not allowed in fan chat',
   },
 ];
