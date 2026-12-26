@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm install --ignore-scripts",
+  "buildCommand": "npm run build:client",
+  "outputDirectory": "dist/client",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://krikbuzz-i1iq.onrender.com/api/:path*"
+    },
+    {
+      "source": "/ws",
+      "destination": "https://krikbuzz-i1iq.onrender.com/ws"
+    }
+  ]
+}

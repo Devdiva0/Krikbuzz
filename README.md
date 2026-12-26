@@ -17,15 +17,16 @@ A mobile-first, real-time cricket match centre with ball-by-ball WebSocket strea
 
 ## Quick Start
 
-Live deployment: https://krikbuzz-i1iq.onrender.com
+Live deployment: https://krikbuzz-psi-orpin.vercel.app
 
 ```bash
 npm install
 npm run dev
 ```
 
-The live service runs on Render's free tier. It may take a few seconds to wake after idle,
-and the free managed Postgres expires after 30 days unless upgraded or replaced.
+The Vercel frontend proxies `/api` and `/ws` to the Render backend. The backend runs on
+Render's free tier, so it may take a few seconds to wake after idle, and the free managed
+Postgres expires after 30 days unless upgraded or replaced.
 
 - Web client: http://localhost:5173
 - API & WebSocket server: http://localhost:3001
