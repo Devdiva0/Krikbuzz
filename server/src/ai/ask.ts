@@ -254,6 +254,8 @@ function answerDeterministically(
 
   if (
     hasPhrase(q, 'score') ||
+    hasPhrase(q, 'runs are needed') ||
+    hasPhrase(q, 'runs needed') ||
     hasPhrase(q, 'run rate') ||
     hasPhrase(q, 'average run rate') ||
     hasPhrase(q, 'crr') ||
@@ -263,13 +265,38 @@ function answerDeterministically(
     hasPhrase(q, 'status') ||
     hasPhrase(q, 'situation') ||
     hasPhrase(q, 'winning') ||
-    hasPhrase(q, 'result')
+    hasPhrase(q, 'result') ||
+    hasPhrase(q, 'quick summary') ||
+    hasPhrase(q, 'summary') ||
+    hasPhrase(q, 'summarize')
   ) {
+    if (
+      (hasPhrase(q, 'runs needed') || hasPhrase(q, 'runs are needed')) &&
+      (match.currentInnings !== 2 || scorecard.target === null)
+    ) {
+      return REFUSAL_MSG;
+    }
+
     if (
       (hasPhrase(q, 'required run rate') || hasPhrase(q, 'rrr')) &&
       (match.currentInnings !== 2 || scorecard.target === null)
     ) {
       return REFUSAL_MSG;
+    }
+
+    if (
+      hasPhrase(q, 'quick summary') ||
+      hasPhrase(q, 'summary') ||
+      hasPhrase(q, 'summarize')
+    ) {
+      const active = scorecard.activeInnings;
+      parts.push(
+        `${active.battingTeam} are ${active.runs}/${active.wickets} in ${active.overs} overs (Run Rate: ${active.runRate}). ${
+          scorecard.target !== null && scorecard.runsNeeded !== null
+            ? `${scorecard.runsNeeded} runs are needed from ${scorecard.ballsRemaining} balls (RRR: ${scorecard.requiredRunRate ?? 0}).`
+            : 'The innings is ongoing.'
+        }`
+      );
     }
 
     const active = scorecard.activeInnings;
@@ -425,8 +452,8 @@ function answerDeterministically(
   }
 
   if (
-    (hasPhrase(q, 'last over') || hasPhrase(q, 'latest over')) &&
-    (hasPhrase(q, 'run') || hasPhrase(q, 'runs') || hasPhrase(q, 'score'))
+    hasPhrase(q, 'last over') ||
+    hasPhrase(q, 'latest over')
   ) {
     const latestOver = scorecard.activeInnings.oversList.at(-1);
     if (latestOver) {

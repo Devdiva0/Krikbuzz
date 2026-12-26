@@ -316,6 +316,34 @@ describe('Rate Limiter & AI Grounding Unit Tests', () => {
     );
     expect(requiredRunRateAns.toLowerCase()).toContain('not available');
 
+    const neededAns = await answerMatchQuestion(
+      ai,
+      match,
+      balls,
+      [],
+      'How many runs are needed to win?'
+    );
+    expect(neededAns.toLowerCase()).toContain('not available');
+
+    const lastOverAns2 = await answerMatchQuestion(
+      ai,
+      match,
+      balls,
+      [],
+      'What happened in the last over?'
+    );
+    expect(lastOverAns2).toContain('latest recorded over');
+
+    const summaryAns = await answerMatchQuestion(
+      ai,
+      match,
+      balls,
+      [],
+      'Give me a quick summary'
+    );
+    expect(summaryAns).toContain('India');
+    expect(summaryAns).toContain('Run Rate');
+
     // Post-check rejects invented numbers not in grounding context
     expect(areNumbersGrounded('Virat scored 6 runs off 1 ball.', { runs: 6, balls: 1 })).toBe(true);
     expect(areNumbersGrounded('Virat scored 97 runs off 1 ball.', { runs: 6, balls: 1 })).toBe(false);
