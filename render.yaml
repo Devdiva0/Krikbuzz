@@ -19,6 +19,11 @@ services:
         fromDatabase:
           name: krikbuzz-db
           property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: krikbuzz-redis
+          type: keyvalue
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_EMAIL
@@ -45,6 +50,13 @@ services:
         sync: false
       - key: OPENAI_MODEL
         value: gpt-4o-mini
+
+  - type: keyvalue
+    name: krikbuzz-redis
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+    persistenceMode: off
 
 databases:
   - name: krikbuzz-db
