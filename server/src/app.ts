@@ -165,9 +165,15 @@ export async function createKrikbuzzRuntime(
               balls
             );
             const saved = await db.saveInningsSummary(summaryInput);
+            const summaryText = `${saved.battingTeam} posted ${saved.runs}/${saved.wickets} in ${saved.overs} overs.`;
             await hub.publish(match.id, {
               type: 'innings_summary',
               matchId: match.id,
+              cycle: saved.cycle,
+              innings: saved.innings,
+              text: summaryText,
+              highlights: saved.highlights,
+              source: 'ai',
               summary: saved,
             });
             return saved;

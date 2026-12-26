@@ -86,7 +86,12 @@ export function createMatchesRouter(
           at: Date.now(),
           again: false,
           chat: recentChat.map(toLegacyChatMessage),
-          summaries: inningsSummaries,
+          summaries: inningsSummaries.map((s) => ({
+            ...s,
+            text: `${s.battingTeam} posted ${s.runs}/${s.wickets} in ${s.overs} overs.`,
+            highlights: Array.isArray(s.highlights) ? s.highlights : [],
+            source: 'ai',
+          })),
         });
         return;
       }

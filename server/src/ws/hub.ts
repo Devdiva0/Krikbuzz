@@ -16,7 +16,16 @@ export type MatchWsEvent =
     }
   | { type: 'chat'; matchId: string; message: unknown }
   | { type: 'leaderboard'; matchId: string; leaderboard: unknown; scoredOver: unknown }
-  | { type: 'innings_summary'; matchId: string; summary: unknown }
+  | {
+      type: 'innings_summary';
+      matchId: string;
+      summary: unknown;
+      cycle?: number;
+      innings?: 1 | 2;
+      text?: string;
+      highlights?: string[];
+      source?: string;
+    }
   | { type: 'match_state'; matchId: string; match: unknown };
 
 interface ClientSession {

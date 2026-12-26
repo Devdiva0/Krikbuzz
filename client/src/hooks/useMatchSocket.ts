@@ -77,7 +77,13 @@ export function useMatchSocket(options: UseMatchSocketOptions) {
 
       setWsStatus(attempt === 0 ? 'connecting' : 'reconnecting');
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${proto}//${window.location.host}/ws?matchId=${encodeURIComponent(
+      const configuredWsBase = import.meta.env.VITE_WS_URL as string | undefined;
+      const wsBase = configuredWsBase
+        ? configuredWsBase.replace(/\/$/, '')
+        : window.location.hostname.endsWith('.vercel.app')
+          ? 'wss://krikbuzz-i1iq.onrender.com/ws'
+          : `${proto}//${window.location.host}/ws`;
+      const url = `${wsBase}?matchId=${encodeURIComponent(
         matchId
       )}&since=${lastSeqRef.current}`;
 
