@@ -4,6 +4,7 @@ import { createAuthMiddleware } from '../auth/auth.js';
 import { computeScorecard, MatchScorecard } from '../cricket/engine.js';
 import { CustomBallOverride, MatchSimulator } from '../cricket/simulator.js';
 import { NotFoundError, ValidationError } from '../db/errors.js';
+import { toLegacyBall, toLegacyChatMessage, toLegacyMatchState } from '../legacy.js';
 
 export interface CachedScorecardEntry {
   cycle: number;
@@ -52,6 +53,9 @@ export function createMatchesRouter(
       const enriched = await Promise.all(
         matches.map(async (match) => ({
           ...match,
+          teams: [match.teamA, match.teamB],
+          oversPerInnings: match.maxOvers,
+          cycle: match.currentCycle,
           scorecard: await getScorecardCached(match),
         }))
       );
@@ -72,6 +76,20 @@ export function createMatchesRouter(
         db.getLeaderboard(match.id, match.currentCycle),
         db.getInningsSummaries(match.id, match.currentCycle),
       ]);
+
+      if (req.query.balls === '1') {
+        const balls = await db.getBallsForCycle(match.id, match.currentCycle);
+        res.json({
+          state: toLegacyMatchState(match, scorecard, balls),
+          balls: balls.map(toLegacyBall),
+          events: [],
+          at: Date.now(),
+          again: false,
+          chat: recentChat.map(toLegacyChatMessage),
+          summaries: inningsSummaries,
+        });
+        return;
+      }
 
       res.json({
         match,

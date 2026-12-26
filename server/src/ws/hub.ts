@@ -1,11 +1,19 @@
 import http from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
-import { Ball, StorageAdapter } from '../db/types.js';
+import { StorageAdapter } from '../db/types.js';
+import { LegacyBall, toLegacyBall } from '../legacy.js';
 import { PubSubBus } from '../pubsub/bus.js';
 
 export type MatchWsEvent =
-  | ({ type: 'ball' } & Ball)
-  | { type: 'commentary'; matchId: string; seq: number; commentary: string }
+  | ({ type: 'ball' } & LegacyBall)
+  | {
+      type: 'commentary';
+      matchId: string;
+      seq: number;
+      commentary: string;
+      text?: string;
+      source?: string | null;
+    }
   | { type: 'chat'; matchId: string; message: unknown }
   | { type: 'leaderboard'; matchId: string; leaderboard: unknown; scoredOver: unknown }
   | { type: 'innings_summary'; matchId: string; summary: unknown }
@@ -169,7 +177,7 @@ export class MatchWebSocketHub {
       for (const ball of missedBalls) {
         if (ws.readyState !== WebSocket.OPEN) return;
         if (ball.seq > session.lastSentSeq) {
-          this.sendRaw(ws, JSON.stringify({ type: 'ball', ...ball }));
+          this.sendRaw(ws, JSON.stringify({ type: 'ball', ...toLegacyBall(ball) }));
           session.lastSentSeq = ball.seq;
         }
       }
@@ -177,7 +185,7 @@ export class MatchWebSocketHub {
       // Step 2: Drain any live events that arrived while DB query was in flight
       // Sort buffered ball events by seq ASC and deduplicate
       const ballBuffer = session.buffer
-        .filter((e): e is { type: 'ball' } & Ball => e.type === 'ball')
+        .filter((e): e is { type: 'ball' } & LegacyBall => e.type === 'ball')
         .sort((a, b) => a.seq - b.seq);
       const otherBuffer = session.buffer.filter((e) => e.type !== 'ball');
       session.buffer = [];

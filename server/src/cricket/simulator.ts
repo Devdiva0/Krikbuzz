@@ -27,16 +27,16 @@ export interface Squad {
 
 export const DEMO_MATCH_SEED: Omit<Match, 'createdAt'> = {
   id: 'demo',
-  title: 'India vs Australia · Live T20 International',
-  shortTitle: 'IND vs AUS',
+  title: 'Mumbai Mavericks vs Chennai Chargers',
+  shortTitle: 'MUM vs CHC',
   format: 'T20I',
-  series: 'Border-Gavaskar T20I Trophy · Match 3',
+  series: 'Simulated T20 Match',
   venue: 'M. Chinnaswamy Stadium, Bengaluru',
-  teamA: 'India',
-  teamB: 'Australia',
-  teamAShort: 'IND',
-  teamBShort: 'AUS',
-  maxOvers: 20,
+  teamA: 'Mumbai Mavericks',
+  teamB: 'Chennai Chargers',
+  teamAShort: 'MUM',
+  teamBShort: 'CHC',
+  maxOvers: 10,
   status: 'live',
   currentInnings: 1,
   currentCycle: 1,
@@ -130,55 +130,55 @@ export function getUpcomingMatchesSeed(): Array<Omit<Match, 'createdAt'>> {
   ];
 }
 
-const INDIA_SQUAD: Squad = {
-  teamName: 'India',
-  shortName: 'IND',
+const MUMBAI_SQUAD: Squad = {
+  teamName: 'Mumbai Mavericks',
+  shortName: 'MUM',
   batters: [
-    'Rohit Sharma',
-    'Yashasvi Jaiswal',
-    'Virat Kohli',
-    'Suryakumar Yadav',
-    'Rishabh Pant',
-    'Hardik Pandya',
-    'Ravindra Jadeja',
-    'Axar Patel',
-    'Kuldeep Yadav',
-    'Jasprit Bumrah',
-    'Arshdeep Singh',
+    'Arjun Mehta',
+    'Rohan Desai',
+    'Kabir Shah',
+    'Vikram Rao',
+    'Ishaan Kulkarni',
+    'Neel Patil',
+    'Aditya Joshi',
+    'Sameer Khan',
+    'Yash Pawar',
+    'Dev Nair',
+    'Tanmay Gokhale',
   ],
   bowlers: [
-    'Jasprit Bumrah',
-    'Arshdeep Singh',
-    'Hardik Pandya',
-    'Kuldeep Yadav',
-    'Axar Patel',
-    'Ravindra Jadeja',
+    'Tanmay Gokhale',
+    'Dev Nair',
+    'Yash Pawar',
+    'Sameer Khan',
+    'Aditya Joshi',
+    'Neel Patil',
   ],
 };
 
-const AUSTRALIA_SQUAD: Squad = {
-  teamName: 'Australia',
-  shortName: 'AUS',
+const CHENNAI_SQUAD: Squad = {
+  teamName: 'Chennai Chargers',
+  shortName: 'CHC',
   batters: [
-    'Travis Head',
-    'Mitchell Marsh',
-    'Steve Smith',
-    'Glenn Maxwell',
-    'Marcus Stoinis',
-    'Tim David',
-    'Josh Inglis',
-    'Pat Cummins',
-    'Mitchell Starc',
-    'Adam Zampa',
-    'Josh Hazlewood',
+    'Karthik Iyer',
+    'Pranav Raghavan',
+    'Siddharth Menon',
+    'Aravind Kumar',
+    'Harish Babu',
+    'Naveen Subramanian',
+    'Gokul Rajan',
+    'Vignesh Murali',
+    'Ashwath Ramesh',
+    'Surya Prakash',
+    'Balaji Venkat',
   ],
   bowlers: [
-    'Mitchell Starc',
-    'Pat Cummins',
-    'Josh Hazlewood',
-    'Adam Zampa',
-    'Glenn Maxwell',
-    'Marcus Stoinis',
+    'Naveen Subramanian',
+    'Gokul Rajan',
+    'Vignesh Murali',
+    'Ashwath Ramesh',
+    'Surya Prakash',
+    'Balaji Venkat',
   ],
 };
 
@@ -438,8 +438,8 @@ export class MatchSimulator {
       const innBalls = cycleBalls.filter((b) => b.innings === innings);
       const innCard = innings === 1 ? scorecard.innings1 : scorecard.innings2!;
 
-      const battingSquad = innings === 1 ? INDIA_SQUAD : AUSTRALIA_SQUAD;
-      const bowlingSquad = innings === 1 ? AUSTRALIA_SQUAD : INDIA_SQUAD;
+      const battingSquad = innings === 1 ? MUMBAI_SQUAD : CHENNAI_SQUAD;
+      const bowlingSquad = innings === 1 ? CHENNAI_SQUAD : MUMBAI_SQUAD;
 
       // Determine striker, non-striker, and bowler from previous ball state
       const { striker, nonStriker, bowler } = this.deriveCreaseParticipants(

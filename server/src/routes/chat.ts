@@ -7,6 +7,7 @@ import { moderateChatMessage } from '../ai/moderation.js';
 import { MatchWebSocketHub } from '../ws/hub.js';
 import { NotFoundError, ValidationError } from '../db/errors.js';
 import { SlidingWindowRateLimiter } from '../utils/rateLimiter.js';
+import { toLegacyChatMessage } from '../legacy.js';
 
 export { SlidingWindowRateLimiter };
 
@@ -26,7 +27,7 @@ export function createChatRouter(
       if (!match) throw new NotFoundError(`Match ${req.params.id} not found`);
 
       const messages = await db.getRecentChatMessages(match.id, 50);
-      res.json({ messages });
+      res.json({ messages: messages.map(toLegacyChatMessage) });
     } catch (err) {
       next(err);
     }
@@ -73,13 +74,15 @@ export function createChatRouter(
         text: text.trim(),
       });
 
+      const legacyMessage = toLegacyChatMessage(message);
+
       await hub.publish(match.id, {
         type: 'chat',
         matchId: match.id,
-        message,
+        message: legacyMessage,
       });
 
-      res.status(201).json({ message });
+      res.status(201).json({ message: legacyMessage });
     } catch (err) {
       next(err);
     }

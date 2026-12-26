@@ -15,6 +15,7 @@ import { createStorage } from './db/index.js';
 import { AppError, ConflictError } from './db/errors.js';
 import { Ball, Match, StorageAdapter } from './db/types.js';
 import { WebPushService } from './push/webpush.js';
+import { toLegacyBall } from './legacy.js';
 import { createPubSubBus, PubSubBus } from './pubsub/bus.js';
 import { createAskRouter } from './routes/ask.js';
 import { createAuthRouter } from './routes/auth.js';
@@ -104,7 +105,7 @@ export async function createKrikbuzzRuntime(
       onBallCommitted: (ball: Ball) => {
         // 1. Immediately fan out the ball without waiting for AI commentary
         trackTask(
-          hub.publish(ball.matchId, { type: 'ball', ...ball }).catch((err) => {
+          hub.publish(ball.matchId, { type: 'ball', ...toLegacyBall(ball) }).catch((err) => {
             console.error('[ws] publish ball failed:', err);
           })
         );
@@ -129,6 +130,8 @@ export async function createKrikbuzzRuntime(
                 matchId: ball.matchId,
                 seq: ball.seq,
                 commentary,
+                text: commentary,
+                source: null,
               });
             } catch (err) {
               console.error('[ai] commentary failed:', err);

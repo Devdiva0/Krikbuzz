@@ -26,6 +26,22 @@ export function createPredictionsRouter(db: StorageAdapter, jwtSecret: string): 
     }
   });
 
+  router.get('/:id/predictions/me', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const match = await db.getMatch(req.params.id);
+      if (!match) throw new NotFoundError(`Match ${req.params.id} not found`);
+
+      const predictions = await db.getPredictionsForUser(
+        match.id,
+        match.currentCycle,
+        req.user!.id
+      );
+      res.json({ predictions });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.post('/:id/predictions', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
       const match = await db.getMatch(req.params.id);
