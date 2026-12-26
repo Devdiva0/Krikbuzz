@@ -17,7 +17,7 @@ A mobile-first, real-time cricket match centre with ball-by-ball WebSocket strea
 
 ## Quick Start
 
-Live deployment: https://krikbuzz-live.onrender.com
+Live deployment: https://krikbuzz-i1iq.onrender.com
 
 ```bash
 npm install
