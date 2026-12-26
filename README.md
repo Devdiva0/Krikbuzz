@@ -17,16 +17,38 @@ A mobile-first, real-time cricket match centre with ball-by-ball WebSocket strea
 
 ## Quick Start
 
-Live deployment: https://krikbuzz-psi-orpin.vercel.app
+Live deployment:
+- **Primary (UI + REST API + WebSocket):** https://krikbuzz-i1iq.onrender.com
+- **Optional frontend preview:** https://krikbuzz-psi-orpin.vercel.app
+
+Configuration template: see [`.env.example`](./.env.example) (and [`.env.docker.example`](./.env.docker.example) for multi-instance Docker).
 
 ```bash
 npm install
 npm run dev
 ```
 
-The Vercel frontend proxies `/api` and `/ws` to the Render backend. The backend runs on
-Render's free tier, so it may take a few seconds to wake after idle, and the free managed
-Postgres expires after 30 days unless upgraded or replaced.
+The backend runs on Render's free tier, so it may take a few seconds to wake after idle, and the free managed Postgres expires after 30 days unless upgraded or replaced.
+
+## Feature Status
+
+| Requirement | Status | Notes |
+| --- | --- | --- |
+| **M1** Auth & roles | ✅ Complete | Signup/login Bearer JWT, `scrypt` hashing, server-enforced `fan`/`admin`, production secret guard |
+| **M2** Live feed & scorecard | ✅ Complete | Atomic monotonic `seq`, legal-ball overs & run rate, looping `demo` simulator, `scorecardCache` |
+| **M3** Realtime & replay | ✅ Complete | Native WS fan-out `< 1s` (50 clients tested), uncapped ordered replay for `since > 0`, 250-ball cap for `since=0` |
+| **M4** Predictions & leaderboard | ✅ Complete | Next unstarted over only, transactional lock check, unique constraint, `10`/`3`/`0` scoring, live leaderboard |
+| **M5** Fan chat | ✅ Complete | Realtime WS broadcast, `5 msgs / 10s` (`429`), AI + rule moderation (`422`), stale-session `401` handling |
+| **M6** AI commentary & Q&A | ✅ Complete | Non-blocking 1-line ball commentary, grounded Ask the Match with out-of-scope refusal & numeric post-check |
+| **M7** Product quality | ✅ Complete | Mobile-first responsive UI, loading/empty/error states, keyboard & screen-reader basics |
+| **G1** Multi-instance WS scaling | ✅ Complete | Redis Pub/Sub (`ioredis`), `Dockerfile`, `docker-compose.yml`, `nginx.conf`, `render.yaml` |
+| **G2** Innings summary | ✅ Complete | 3 grounded highlights emitted asynchronously when each innings ends |
+| **Bonus** PWA, Push, Voice | ✅ Complete | Offline scorecard (`sw.js`, `manifest.webmanifest`), Web Push wicket alerts, Web Speech API voice Q&A |
+
+## AI Usage Log
+
+- **AI Coding Assistant (Antigravity / Copilot)**: Used during development to scaffold TypeScript modules, write unit/contract/realtime tests, refine Ask-the-Match numeric grounding & word-boundary matching, add SQLite/Postgres schema migrations, diagnose live UI bundle crash guards, and author documentation. All generated code was reviewed, typechecked, built, and verified against automated tests and live deployment checks.
+- **Runtime AI Provider**: Supports Gemini (`gemini-2.5-flash` / `gemini-3.5-flash-lite`), Groq, OpenRouter, or OpenAI for ball commentary, fan chat moderation, Ask the Match Q&A, and innings summaries — with deterministic grounded fallback and 60s `429` cooldown.
 
 - Web client: http://localhost:5173
 - API & WebSocket server: http://localhost:3001
