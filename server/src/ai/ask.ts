@@ -402,6 +402,8 @@ function answerDeterministically(
 
   if (
     hasPhrase(q, 'who is batting') ||
+    hasPhrase(q, 'on batting') ||
+    hasPhrase(q, 'batting now') ||
     hasPhrase(q, 'crease') ||
     hasPhrase(q, 'striker') ||
     (hasPhrase(q, 'bowler') && !hasPhrase(q, 'top bowler') && !hasPhrase(q, 'best bowler'))

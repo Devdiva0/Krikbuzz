@@ -278,6 +278,16 @@ describe('Rate Limiter & AI Grounding Unit Tests', () => {
     const dotAns = await answerMatchQuestion(ai, match, balls, [], 'How many dot balls?');
     expect(dotAns).toContain('0 dot ball');
 
+    const battingNowAns = await answerMatchQuestion(
+      ai,
+      match,
+      balls,
+      [],
+      'Who is on batting now?'
+    );
+    expect(battingNowAns).toContain('Rohit Sharma');
+    expect(battingNowAns).toContain('Mitchell Starc');
+
     const relationshipAns = await answerMatchQuestion(
       ai,
       match,
