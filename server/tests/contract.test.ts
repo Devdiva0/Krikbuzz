@@ -221,6 +221,22 @@ describe('API Contract & Core Flows', () => {
       body: JSON.stringify({ text: 'Too fast!' }),
     });
     expect(rateRes.status).toBe(429);
+
+    // Stale JWT for a user missing from DB -> clean 401 (never 500 FK error)
+    const { signAuthToken } = await import('../src/auth/auth.js');
+    const staleToken = signAuthToken(
+      { id: 'deleted-user-id', email: 'ghost@test.com', name: 'Ghost', role: 'fan' },
+      runtime.config.jwtSecret
+    );
+    const staleRes = await fetch(`${baseUrl}/api/matches/demo/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${staleToken}`,
+      },
+      body: JSON.stringify({ text: 'Hello!' }),
+    });
+    expect(staleRes.status).toBe(401);
   });
 
   it('answers Ask the Match from stored balls and refuses missing data', async () => {

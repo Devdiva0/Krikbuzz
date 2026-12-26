@@ -38,6 +38,14 @@ export function createChatRouter(
       const match = await db.getMatch(req.params.id);
       if (!match) throw new NotFoundError(`Match ${req.params.id} not found`);
 
+      const existingUser = await db.findUserById(req.user!.id);
+      if (!existingUser) {
+        res.status(401).json({
+          error: 'Your session expired. Please sign in again to chat.',
+        });
+        return;
+      }
+
       const { text } = req.body ?? {};
       if (typeof text !== 'string' || text.trim().length === 0) {
         throw new ValidationError('Chat message text is required');
@@ -46,7 +54,7 @@ export function createChatRouter(
         throw new ValidationError('Chat message must be 500 characters or fewer');
       }
 
-      const rate = limiter.checkAndRecord(`${req.user!.id}:${match.id}`);
+      const rate = limiter.checkAndRecord(`${existingUser.id}:${match.id}`);
       if (!rate.allowed) {
         res.setHeader('Retry-After', String(rate.retryAfterSec));
         res.status(429).json({
@@ -68,19 +76,23 @@ export function createChatRouter(
       const message = await db.createChatMessage({
         id: crypto.randomUUID(),
         matchId: match.id,
-        userId: req.user!.id,
-        userName: req.user!.name,
-        userRole: req.user!.role,
+        userId: existingUser.id,
+        userName: existingUser.name,
+        userRole: existingUser.role,
         text: text.trim(),
       });
 
       const legacyMessage = toLegacyChatMessage(message);
 
-      await hub.publish(match.id, {
-        type: 'chat',
-        matchId: match.id,
-        message: legacyMessage,
-      });
+      try {
+        await hub.publish(match.id, {
+          type: 'chat',
+          matchId: match.id,
+          message: legacyMessage,
+        });
+      } catch (pubErr) {
+        console.error('[ws] publish chat failed:', pubErr);
+      }
 
       res.status(201).json({ message: legacyMessage });
     } catch (err) {

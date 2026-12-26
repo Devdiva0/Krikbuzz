@@ -47,6 +47,14 @@ export function createPredictionsRouter(db: StorageAdapter, jwtSecret: string): 
       const match = await db.getMatch(req.params.id);
       if (!match) throw new NotFoundError(`Match ${req.params.id} not found`);
 
+      const existingUser = await db.findUserById(req.user!.id);
+      if (!existingUser) {
+        res.status(401).json({
+          error: 'Your session expired. Please sign in again to predict.',
+        });
+        return;
+      }
+
       const { innings, over, bucket } = req.body ?? {};
       const parsedInnings = Number(innings);
       const parsedOver = Number(over);
