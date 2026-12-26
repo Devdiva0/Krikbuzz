@@ -252,6 +252,11 @@ function answerDeterministically(
     )}. Please specify the player's full name so I can pull the exact stats from the match data.`;
   }
 
+  const summaryRequested =
+    hasPhrase(q, 'quick summary') ||
+    hasPhrase(q, 'summary') ||
+    hasPhrase(q, 'summarize');
+
   if (
     hasPhrase(q, 'score') ||
     hasPhrase(q, 'runs are needed') ||
@@ -284,11 +289,7 @@ function answerDeterministically(
       return REFUSAL_MSG;
     }
 
-    if (
-      hasPhrase(q, 'quick summary') ||
-      hasPhrase(q, 'summary') ||
-      hasPhrase(q, 'summarize')
-    ) {
+    if (summaryRequested) {
       const active = scorecard.activeInnings;
       parts.push(
         `${active.battingTeam} are ${active.runs}/${active.wickets} in ${active.overs} overs (Run Rate: ${active.runRate}). ${
@@ -299,14 +300,16 @@ function answerDeterministically(
       );
     }
 
-    const active = scorecard.activeInnings;
-    let base = `${active.battingTeam} are ${active.runs}/${active.wickets} in ${active.overs} overs (Run Rate: ${active.runRate}).`;
-    if (scorecard.target !== null && scorecard.runsNeeded !== null) {
-      base = `${base} Chasing ${scorecard.target} (${scorecard.innings1.battingTeam} scored ${scorecard.innings1.runs}/${scorecard.innings1.wickets}); ${scorecard.runsNeeded} needed from ${scorecard.ballsRemaining} balls (RRR: ${scorecard.requiredRunRate ?? 0}).`;
-    } else if (match.resultText) {
-      base = `${base} Result: ${match.resultText}.`;
+    if (!summaryRequested) {
+      const active = scorecard.activeInnings;
+      let base = `${active.battingTeam} are ${active.runs}/${active.wickets} in ${active.overs} overs (Run Rate: ${active.runRate}).`;
+      if (scorecard.target !== null && scorecard.runsNeeded !== null) {
+        base = `${base} Chasing ${scorecard.target} (${scorecard.innings1.battingTeam} scored ${scorecard.innings1.runs}/${scorecard.innings1.wickets}); ${scorecard.runsNeeded} needed from ${scorecard.ballsRemaining} balls (RRR: ${scorecard.requiredRunRate ?? 0}).`;
+      } else if (match.resultText) {
+        base = `${base} Result: ${match.resultText}.`;
+      }
+      parts.push(base);
     }
-    parts.push(base);
   }
 
   if (partialPlayerMatches.length === 1) {
