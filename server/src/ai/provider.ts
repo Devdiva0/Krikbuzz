@@ -6,6 +6,8 @@ export interface LLMMessage {
 }
 
 export class AIProvider {
+  private readonly cooldownUntil = new Map<string, number>();
+
   constructor(private readonly config: Config) {}
 
   hasExternalKey(): boolean {
@@ -20,23 +22,53 @@ export class AIProvider {
     const pref = this.config.aiProvider.toLowerCase();
     if (pref === 'none' || pref === 'local') return null;
 
-    if ((pref === 'gemini' || pref === 'auto') && this.config.geminiApiKey) {
+    if (
+      (pref === 'gemini' || pref === 'auto') &&
+      this.config.geminiApiKey &&
+      !this.isCoolingDown('gemini')
+    ) {
       return { provider: 'gemini', key: this.config.geminiApiKey, model: this.config.geminiModel };
     }
-    if ((pref === 'groq' || pref === 'auto') && this.config.groqApiKey) {
+    if (
+      (pref === 'groq' || pref === 'auto') &&
+      this.config.groqApiKey &&
+      !this.isCoolingDown('groq')
+    ) {
       return { provider: 'groq', key: this.config.groqApiKey, model: this.config.groqModel };
     }
-    if ((pref === 'openrouter' || pref === 'auto') && this.config.openrouterApiKey) {
+    if (
+      (pref === 'openrouter' || pref === 'auto') &&
+      this.config.openrouterApiKey &&
+      !this.isCoolingDown('openrouter')
+    ) {
       return {
         provider: 'openrouter',
         key: this.config.openrouterApiKey,
         model: this.config.openrouterModel,
       };
     }
-    if ((pref === 'openai' || pref === 'auto') && this.config.openaiApiKey) {
+    if (
+      (pref === 'openai' || pref === 'auto') &&
+      this.config.openaiApiKey &&
+      !this.isCoolingDown('openai')
+    ) {
       return { provider: 'openai', key: this.config.openaiApiKey, model: this.config.openaiModel };
     }
     return null;
+  }
+
+  private isCoolingDown(provider: string): boolean {
+    const until = this.cooldownUntil.get(provider);
+    if (!until) return false;
+    if (Date.now() >= until) {
+      this.cooldownUntil.delete(provider);
+      return false;
+    }
+    return true;
+  }
+
+  private startCooldown(provider: string): void {
+    this.cooldownUntil.set(provider, Date.now() + 60_000);
   }
 
   async complete(
@@ -79,6 +111,7 @@ export class AIProvider {
         });
         if (!res.ok) {
           const errText = await res.text().catch(() => '');
+          if (res.status === 429) this.startCooldown(target.provider);
           console.warn(`[ai] ${target.provider} (${target.model}) HTTP ${res.status}: ${errText.slice(0, 200)}`);
           return null;
         }
@@ -112,6 +145,7 @@ export class AIProvider {
       });
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
+        if (res.status === 429) this.startCooldown(target.provider);
         console.warn(`[ai] ${target.provider} (${target.model}) HTTP ${res.status}: ${errText.slice(0, 200)}`);
         return null;
       }

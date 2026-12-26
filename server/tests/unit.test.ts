@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   computeRunRate,
   computeScorecard,
@@ -167,6 +167,30 @@ describe('Cricket Engine Unit Tests', () => {
 });
 
 describe('Rate Limiter & AI Grounding Unit Tests', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('backs off for 60 seconds after an external provider returns HTTP 429', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      text: async () => 'quota exceeded',
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const ai = new AIProvider({
+      ...getConfig(),
+      aiProvider: 'gemini',
+      geminiApiKey: 'test-key',
+    });
+
+    expect(await ai.complete([{ role: 'user', content: 'test' }])).toBeNull();
+    expect(await ai.complete([{ role: 'user', content: 'test again' }])).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(ai.getProviderName()).toBe('grounded-local');
+  });
+
   it('enforces 5 messages per 10 seconds sliding window', () => {
     const limiter = new SlidingWindowRateLimiter(5, 10_000);
     const t0 = 1_000_000;
